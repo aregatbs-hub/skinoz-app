@@ -1,0 +1,835 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SKINOZ Simulator</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            background-color: #0b0e14;
+            color: white;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0 0 70px 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        .top-live-ticker {
+            background: #121821;
+            border-bottom: 1px solid #1f293d;
+            padding: 8px 0;
+            overflow: hidden;
+            white-space: nowrap;
+            position: relative;
+            display: flex;
+            gap: 10px;
+        }
+
+        .ticker-container {
+            display: flex;
+            gap: 8px;
+            animation: scrollTicker 25s linear infinite;
+        }
+
+        @keyframes scrollTicker {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .ticker-item {
+            background: #1a2230;
+            border: 1px solid #2a354a;
+            border-radius: 8px;
+            padding: 5px 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 140px;
+        }
+
+        .ticker-item img { width: 35px; height: 30px; object-fit: contain; }
+        .ticker-info { display: flex; flex-direction: column; }
+        .ticker-name { font-size: 10px; font-weight: bold; color: #fff; }
+        .ticker-price { font-size: 10px; color: #00ff88; font-weight: bold; }
+
+        .badge-top {
+            background: #00ff88;
+            color: #000;
+            font-size: 8px;
+            font-weight: bold;
+            padding: 1px 4px;
+            border-radius: 3px;
+            text-transform: uppercase;
+        }
+
+        .container { padding: 15px; }
+
+        .logo-section { text-align: center; margin: 20px 0; }
+        .logo-text {
+            font-size: 32px;
+            font-weight: 900;
+            font-style: italic;
+            color: #00ff88;
+            letter-spacing: 2px;
+            text-shadow: 0 0 15px rgba(0, 255, 136, 0.4);
+        }
+
+        .balance-card {
+            background: #171d28;
+            border: 1px solid #253347;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        .balance-header { display: flex; align-items: center; gap: 8px; color: #94a3b8; font-size: 13px; margin-bottom: 5px; }
+        .balance-amount { font-size: 28px; font-weight: bold; color: #00ff88; margin-bottom: 15px; }
+        .balance-buttons { display: flex; gap: 10px; }
+
+        .action-btn {
+            flex: 1; padding: 12px; border-radius: 10px; font-weight: bold; font-size: 14px;
+            border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: 0.2s;
+        }
+        .btn-deposit { background: #00ff88; color: #0b0e14; }
+        .btn-deposit:hover { background: #00cc6a; }
+        .btn-withdraw { background: #222b3b; color: #fff; border: 1px solid #334155; }
+        .btn-withdraw:hover { background: #2a3548; }
+
+        .page { display: none; }
+        .page.active { display: block; }
+
+        .section-title { font-size: 16px; font-weight: bold; margin-bottom: 12px; color: #e2e8f0; font-style: italic; }
+
+        .tasks-list { display: flex; flex-direction: column; gap: 12px; }
+        .task-card {
+            background: #171d28; border: 1px solid #253347; border-radius: 14px; padding: 15px;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        }
+        .task-info { display: flex; flex-direction: column; gap: 4px; }
+        .task-title { font-size: 14px; font-weight: bold; color: #fff; }
+        .task-reward { font-size: 13px; color: #00ff88; font-weight: bold; }
+        .task-actions { display: flex; gap: 8px; }
+        .task-btn {
+            padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: bold; border: none; cursor: pointer;
+        }
+        .btn-do { background: #2563eb; color: white; }
+        .btn-do:hover { background: #1d4ed8; }
+        .btn-claim { background: #00ff88; color: #0b0e14; }
+        .btn-claim:hover { background: #00cc6a; }
+        .btn-done { background: #1e293b; color: #64748b; cursor: not-allowed; border: 1px solid #334155; }
+
+        .cases-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 15px; }
+        .case-card {
+            background: #171d28; border-radius: 14px; padding: 10px; display: flex; flex-direction: column;
+            align-items: center; cursor: pointer; border: 1px solid #253347; transition: transform 0.2s, border-color 0.2s;
+        }
+        .case-card:hover { transform: translateY(-3px); border-color: #00ff88; }
+        .case-card img { width: 100%; height: 110px; object-fit: cover; border-radius: 10px; margin-bottom: 8px; }
+        .case-name { font-size: 14px; font-weight: bold; margin-bottom: 8px; }
+        .case-info { display: flex; gap: 6px; width: 100%; justify-content: center; }
+
+        .badge { background: rgba(0, 0, 0, 0.6); padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; display: flex; align-items: center; gap: 4px; }
+        .badge.price { color: #ffb700; }
+        .badge.count { color: #aaa; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(11, 14, 20, 0.98);
+            z-index: 9999;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 20px 15px;
+            box-sizing: border-box;
+            overflow-y: auto;
+        }
+
+        .deposit-box {
+            background: #171d28;
+            border: 1px solid #253347;
+            border-radius: 16px;
+            padding: 25px;
+            width: 100%;
+            max-width: 400px;
+            box-sizing: border-box;
+            margin: auto;
+        }
+        .deposit-box h3 { margin-top: 0; color: #00ff88; text-align: center; margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 5px; }
+        .form-control {
+            width: 100%; background: #0b0e14; border: 1px solid #2a3543; border-radius: 8px;
+            padding: 12px; color: white; font-size: 14px; box-sizing: border-box; outline: none;
+        }
+        .form-control:focus { border-color: #00ff88; }
+        .rates-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 15px; }
+        .rate-btn {
+            background: #0b0e14; border: 1px solid #2a3543; border-radius: 8px; padding: 10px;
+            color: white; text-align: center; cursor: pointer; font-size: 13px; font-weight: bold;
+        }
+        .rate-btn.selected { border-color: #00ff88; background: rgba(0, 255, 136, 0.1); color: #00ff88; }
+
+        .modal-content-wrapper {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: auto 0;
+        }
+
+        .case-desc {
+            font-size: 13px;
+            color: #94a3b8;
+            text-align: center;
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+
+        .roulette-container {
+            position: relative; width: 100%; height: 130px;
+            background: #171d25; border: 2px solid #2a3543; border-radius: 12px; overflow: hidden; margin-bottom: 15px;
+        }
+
+        .pointer {
+            position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+            width: 4px; height: 100%; background: #ff0055; z-index: 10; box-shadow: 0 0 10px #ff0055;
+        }
+
+        .roulette-track { display: flex; position: absolute; left: 0; top: 8px; will-change: transform; }
+
+        .card {
+            width: 110px; height: 114px; background: #202936; margin: 0 4px;
+            border-radius: 8px; display: flex; flex-direction: column; align-items: center;
+            justify-content: space-between; padding: 6px 4px; box-sizing: border-box; border-bottom: 4px solid #fff; flex-shrink: 0;
+        }
+        .card img { width: 50px; height: 45px; object-fit: contain; }
+        .card .name { font-size: 10px; font-weight: bold; text-align: center; }
+        .card .price { font-size: 10px; color: #ffb700; font-weight: bold; }
+
+        .arcane { border-color: #e41657 !important; }
+        .legendary { border-color: #ff4646 !important; }
+        .epic { border-color: #9b51e0 !important; }
+        .rare { border-color: #2f80ed !important; }
+
+        .preview-section {
+            width: 100%;
+            margin-bottom: 15px;
+            text-align: left;
+        }
+        .preview-title { color: #fff; font-size: 14px; font-weight: bold; margin-bottom: 8px; }
+
+        .preview-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+            max-height: 220px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .preview-card {
+            background: #171d25;
+            border-radius: 8px;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-left: 4px solid #aaa;
+            box-sizing: border-box;
+            width: 100%;
+        }
+        .preview-card img { width: 45px; height: 35px; object-fit: contain; margin-right: 10px; }
+        .preview-info { display: flex; flex-direction: column; flex: 1; }
+        .preview-card .p-name { font-size: 12px; font-weight: bold; color: #fff; }
+        .preview-card .p-price { font-size: 11px; color: #ffb700; font-weight: bold; }
+        .preview-card .p-chance { font-size: 11px; color: #00ff88; font-weight: bold; }
+
+        .btn-group { display: flex; gap: 10px; width: 100%; }
+        .btn { padding: 14px; font-size: 15px; font-weight: bold; border: none; border-radius: 10px; cursor: pointer; flex: 1; text-align: center; }
+        .btn-spin { background: #2563eb; color: white; box-shadow: 0 4px 15px rgba(37, 99, 235,.4); }
+        .btn-close { background: #222b3b; color: white; border: 1px solid #334155; max-width: 90px; }
+
+        .inventory-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+        .inv-card {
+            width: 100px; height: 130px; background: #171d28; border-radius: 8px;
+            display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+            padding: 6px; box-sizing: border-box; border-bottom: 3px solid #fff;
+        }
+        .inv-card img { width: 45px; height: 40px; object-fit: contain; }
+        .inv-card .name { font-size: 10px; text-align: center; }
+        .sell-btn { background: #27ae60; color: white; border: none; padding: 4px; font-size: 9px; border-radius: 4px; width: 100%; cursor: pointer; }
+
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%; background: #121821;
+            border-top: 1px solid #1f293d; display: flex; justify-content: space-around; padding: 10px 0; z-index: 1000;
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center; background: none;
+            border: none; color: #64748b; cursor: pointer; font-size: 11px; gap: 4px; transition: 0.2s;
+        }
+        .nav-item svg { width: 22px; height: 22px; fill: currentColor; }
+        .nav-item.active { color: #00ff88; }
+        .bot-username { text-align: center; color: #475569; font-size: 12px; margin-top: 30px; }
+    </style>
+</head>
+<body>
+
+<div class="top-live-ticker">
+    <div class="ticker-container" id="tickerContainer"></div>
+</div>
+
+<div class="container">
+
+    <div id="page-home" class="page active">
+        <div class="logo-section">
+            <div class="logo-text">SKINOZ</div>
+        </div>
+
+        <div class="balance-card">
+            <div class="balance-header"><span>💎</span> Balans</div>
+            <div class="balance-amount" id="balance">1000</div>
+            <div class="balance-buttons">
+                <button class="action-btn btn-deposit" onclick="openDepositModal()">To'ldirish</button>
+                <button class="action-btn btn-withdraw" onclick="alert('Yechib olish uchun inventardan skinlarni tanlang')">Yechib olish</button>
+            </div>
+        </div>
+
+        <div class="section-title">VAZIFALAR (TASKS)</div>
+        <div class="tasks-list" id="tasksListContainer"></div>
+    </div>
+
+    <div id="page-games" class="page">
+        <div class="section-title">Keyslar katalogi</div>
+        <div class="cases-grid" id="casesGrid"></div>
+    </div>
+
+    <div id="page-inventory" class="page">
+        <div class="section-title">Sizning Inventaringiz</div>
+        <div class="inventory-list" id="inventory"></div>
+    </div>
+
+    <div id="page-profile" class="page">
+        <div class="section-title">Profil Ma'lumotlari</div>
+        <div style="background: #171d28; border: 1px solid #253347; border-radius: 14px; padding: 20px;">
+            <p>O'yinchi: <span id="profileName" style="color: #00ff88; font-weight: bold;">Mehmon</span></p>
+            <p>ID: <span id="profileId" style="color: #aaa;">12345678</span></p>
+        </div>
+    </div>
+
+    <div class="bot-username">@SkinozBot</div>
+</div>
+
+<div class="modal" id="depositModal">
+    <div class="deposit-box">
+        <h3>Balansni To'ldirish</h3>
+        <div class="form-group">
+            <label>Miqdorni tanlang (💎 Gems):</label>
+            <div class="rates-grid">
+                <div class="rate-btn selected" onclick="selectRate(750, 25000, this)">750 💎<br><span style="font-size:10px; color:#aaa;">25,000 so'm</span></div>
+                <div class="rate-btn" onclick="selectRate(1500, 45000, this)">1500 💎<br><span style="font-size:10px; color:#aaa;">45,000 so'm</span></div>
+                <div class="rate-btn" onclick="selectRate(1000000, 800000, this)">1M 💎<br><span style="font-size:10px; color:#aaa;">800,000 so'm</span></div>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Plastik karta raqami:</label>
+            <input type="text" id="cardNumber" class="form-control" placeholder="8600 0000 0000 0000" maxlength="19">
+        </div>
+        <div style="font-size: 12px; color: #00ff88; margin-bottom: 15px; text-align: center;" id="paySummary">
+            To'lov summasi: 25,000 so'm
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button class="action-btn btn-deposit" onclick="processPayment()">To'lash</button>
+            <button class="action-btn btn-withdraw" onclick="closeDepositModal()">Yopish</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="steamModal">
+    <div class="deposit-box">
+        <h3>Steam Hisobni Ulash</h3>
+        <div class="form-group">
+            <label>Steam ID yoki Profil havolasini kiriting:</label>
+            <input type="text" id="steamInputId" class="form-control" placeholder="https://steamcommunity.com/id/...">
+        </div>
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button class="action-btn btn-deposit" onclick="submitSteamLink()">Ulash</button>
+            <button class="action-btn btn-withdraw" onclick="closeSteamModal()">Yopish</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="rouletteModal">
+    <div class="modal-content-wrapper">
+        <h2 id="modalCaseTitle" style="margin: 0 0 5px 0; color: #fff; font-size: 18px; text-align: center;">Grunt Case</h2>
+        <div class="case-desc" id="modalCaseDesc">Kichik xavflarni yoqtiradiganlar uchun — arzon quti, katta potensial.</div>
+
+        <div class="roulette-container" id="rouletteContainer">
+            <div class="pointer"></div>
+            <div class="roulette-track" id="track"></div>
+        </div>
+
+        <div id="result" style="height: 20px; color: #00ff88; font-weight: bold; font-size: 13px; margin-bottom: 5px; text-align: center;"></div>
+
+        <div class="preview-section">
+            <div class="preview-title">Mumkin bo'lgan narsalar (18 ta skin):</div>
+            <div class="preview-list" id="casePreviewSkins"></div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-spin" id="spinBtn" onclick="spin()">OCHISH</button>
+            <button class="btn btn-close" onclick="closeModal()">Yopish</button>
+        </div>
+    </div>
+</div>
+
+<nav class="bottom-nav">
+    <button class="nav-item active" onclick="switchPage('home', this)">
+        <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        Bosh sahifa
+    </button>
+    <button class="nav-item" onclick="switchPage('games', this)">
+        <svg viewBox="0 0 24 24"><path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm3-4c-.83 0-1.5-.67-1.5-1.5S19.67 8 20.5 8s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+        O'yinlar
+    </button>
+    <button class="nav-item" onclick="switchPage('inventory', this)">
+        <svg viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.1-.9-2-2-2h-4c-1.1 0-2 .9-2 2v2H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zM10 4h4v2h-4V4zm10 15H4V8h16v11z"/></svg>
+        Inventar
+    </button>
+    <button class="nav-item" onclick="switchPage('profile', this)">
+        <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        Profil
+    </button>
+</nav>
+
+<script>
+    const tg = window.Telegram ? window.Telegram.WebApp : null;
+    let userId = "guest_user";
+
+    if (tg) {
+        tg.expand();
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            userId = tg.initDataUnsafe.user.id.toString();
+            document.getElementById("profileName").innerText = tg.initDataUnsafe.user.first_name;
+            document.getElementById("profileId").innerText = userId;
+        }
+    }
+
+    const BALANCE_KEY = `user_balance_${userId}`;
+    const INVENTORY_KEY = `user_inventory_${userId}`;
+    const TASKS_KEY = `user_tasks_${userId}`;
+
+    let currentBalance = localStorage.getItem(BALANCE_KEY) !== null
+        ? parseInt(localStorage.getItem(BALANCE_KEY))
+        : 1000;
+
+    let inventory = JSON.parse(localStorage.getItem(INVENTORY_KEY)) || [];
+
+    let tasksState = JSON.parse(localStorage.getItem(TASKS_KEY)) || {
+        channelSubscribed: false,
+        channelClaimed: false,
+        steamLinked: false,
+        steamClaimed: false,
+        depositDone: false,
+        depositClaimed: false
+    };
+
+    function saveTasks() {
+        localStorage.setItem(TASKS_KEY, JSON.stringify(tasksState));
+    }
+
+    let isSpinning = false;
+    let activeCaseKey = null;
+    let selectedGemAmount = 750;
+    let selectedSumPrice = 25000;
+
+    function selectRate(gems, sum, element) {
+        document.querySelectorAll('.rate-btn').forEach(btn => btn.classList.remove('selected'));
+        element.classList.add('selected');
+        selectedGemAmount = gems;
+        selectedSumPrice = sum;
+        document.getElementById("paySummary").innerText = `To'lov summasi: ${sum.toLocaleString()} so'm`;
+    }
+
+    function openDepositModal() {
+        document.getElementById("depositModal").style.display = "flex";
+    }
+
+    function closeDepositModal() {
+        document.getElementById("depositModal").style.display = "none";
+    }
+
+    function processPayment() {
+        let cardInput = document.getElementById("cardNumber").value.trim();
+        if (cardInput.length < 16) {
+            alert("Iltimos, karta raqamini to'g'ri kiriting!");
+            return;
+        }
+
+        updateBalance(currentBalance + selectedGemAmount);
+        tasksState.depositDone = true;
+        saveTasks();
+        renderTasks();
+
+        closeDepositModal();
+        alert(`Muvaffaqiyatli! Balansingizga ${selectedGemAmount} 💎 qo'shildi.`);
+        document.getElementById("cardNumber").value = "";
+    }
+
+    function renderTasks() {
+        const container = document.getElementById("tasksListContainer");
+        container.innerHTML = `
+                <div class="task-card">
+                    <div class="task-info">
+                        <span class="task-title">Kanalga obuna bo'lish</span>
+                        <span class="task-reward">+100 💎</span>
+                    </div>
+                    <div class="task-actions">
+                        ${tasksState.channelClaimed ? '<button class="task-btn btn-done" disabled>Bajarilgan</button>' :
+            tasksState.channelSubscribed ? `<button class="task-btn btn-claim" onclick="claimTask('channel')">Olish</button>` :
+                `<button class="task-btn btn-do" onclick="doChannelSub()">Obuna bo'lish</button>`}
+                    </div>
+                </div>
+
+                <div class="task-card">
+                    <div class="task-info">
+                        <span class="task-title">Steam hisobni ulash</span>
+                        <span class="task-reward">+300 💎</span>
+                    </div>
+                    <div class="task-actions">
+                        ${tasksState.steamClaimed ? '<button class="task-btn btn-done" disabled>Bajarilgan</button>' :
+            tasksState.steamLinked ? `<button class="task-btn btn-claim" onclick="claimTask('steam')">Olish</button>` :
+                `<button class="task-btn btn-do" onclick="openSteamModal()">Ulash</button>`}
+                    </div>
+                </div>
+
+                <div class="task-card">
+                    <div class="task-info">
+                        <span class="task-title">Hisobni to'ldirish</span>
+                        <span class="task-reward">+400 💎</span>
+                    </div>
+                    <div class="task-actions">
+                        ${tasksState.depositClaimed ? '<button class="task-btn btn-done" disabled>Bajarilgan</button>' :
+            tasksState.depositDone ? `<button class="task-btn btn-claim" onclick="claimTask('deposit')">Olish</button>` :
+                `<button class="task-btn btn-do" onclick="openDepositModal()">To'ldirish</button>`}
+                    </div>
+                </div>
+            `;
+    }
+
+    function doChannelSub() {
+        window.open("https://t.me/SkinozBot", "_blank");
+        setTimeout(() => {
+            tasksState.channelSubscribed = true;
+            saveTasks();
+            renderTasks();
+        }, 1500);
+    }
+
+    function openSteamModal() {
+        document.getElementById("steamModal").style.display = "flex";
+    }
+
+    function closeSteamModal() {
+        document.getElementById("steamModal").style.display = "none";
+    }
+
+    function submitSteamLink() {
+        let steamVal = document.getElementById("steamInputId").value.trim();
+        if (steamVal.length < 3) {
+            alert("Iltimos, to'g'ri Steam ID yoki havola kiriting!");
+            return;
+        }
+        tasksState.steamLinked = true;
+        saveTasks();
+        renderTasks();
+        closeSteamModal();
+        alert("Steam hisob muvaffaqiyatli ulandi! Endi mukofotni olishingiz mumkin.");
+    }
+
+    function claimTask(type) {
+        if (type === 'channel' && tasksState.channelSubscribed && !tasksState.channelClaimed) {
+            tasksState.channelClaimed = true;
+            updateBalance(currentBalance + 100);
+            alert("Tabriklaymiz! +100 💎 qo'shildi.");
+        } else if (type === 'steam' && tasksState.steamLinked && !tasksState.steamClaimed) {
+            tasksState.steamClaimed = true;
+            updateBalance(currentBalance + 300);
+            alert("Tabriklaymiz! +300 💎 qo'shildi.");
+        } else if (type === 'deposit' && tasksState.depositDone && !tasksState.depositClaimed) {
+            tasksState.depositClaimed = true;
+            updateBalance(currentBalance + 400);
+            alert("Tabriklaymiz! +400 💎 qo'shildi.");
+        }
+        saveTasks();
+        renderTasks();
+    }
+
+    const topLiveSkins = [
+        { name: "M4A1-S Fade", price: "16,098,000 💎", img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", type: "TOP" },
+        { name: "AWM Sport", price: "3,600 💎", img: "https://cdn-icons-png.flaticon.com/512/3619/3619318.png", type: "LIVE" },
+        { name: "AKR12 Sport", price: "15,000 💎", img: "https://cdn-icons-png.flaticon.com/512/93/93126.png", type: "TOP" }
+    ];
+
+    function renderTicker() {
+        const container = document.getElementById("tickerContainer");
+        let html = "";
+        for (let i = 0; i < 2; i++) {
+            topLiveSkins.forEach(s => {
+                html += `
+                        <div class="ticker-item">
+                            <img src="${s.img}" alt="">
+                            <div class="ticker-info">
+                                <div><span class="badge-top">${s.type}</span></div>
+                                <span class="ticker-name">${s.name}</span>
+                                <span class="ticker-price">${s.price}</span>
+                            </div>
+                        </div>
+                    `;
+            });
+        }
+        container.innerHTML = html;
+    }
+
+    function switchPage(pageId, btnElement) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(`page-${pageId}`).classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+        btnElement.classList.add('active');
+    }
+
+    const cases = {
+        grunt: {
+            name: "Grunt Case", price: 750, count: "18.4M",
+            desc: "1-keys: Faqat qurol skinlari. Eng qimmati 12,000 G.",
+            img: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=400&auto=format&fit=crop&q=60",
+            skins: [
+                { name: "M4A1 Dragon", rarity: "arcane", price: 12000, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 0.2 },
+                { name: "AKR Necromancer", rarity: "arcane", price: 6500, img: "https://cdn-icons-png.flaticon.com/512/93/93126.png", chance: 0.5 },
+                { name: "AWM Sport", rarity: "legendary", price: 3500, img: "https://cdn-icons-png.flaticon.com/512/3619/3619318.png", chance: 1.0 },
+                { name: "USP-S Monster", rarity: "legendary", price: 2500, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 1.5 },
+                { name: "Desert Eagle Blaze", rarity: "legendary", price: 1800, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 2.0 },
+                { name: "AKR12 Carbon", rarity: "legendary", price: 1400, img: "https://cdn-icons-png.flaticon.com/512/93/93126.png", chance: 2.5 },
+                { name: "M4 Sport", rarity: "legendary", price: 1100, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 3.0 },
+                { name: "P90 Neo", rarity: "epic", price: 950, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 5.0 },
+                { name: "Famas Kali", rarity: "epic", price: 800, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 6.0 },
+                { name: "Glock Star", rarity: "epic", price: 650, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 8.0 },
+                { name: "MP7 Blood", rarity: "epic", price: 500, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 9.0 },
+                { name: "TEC-9 Brass", rarity: "rare", price: 400, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 11.0 },
+                { name: "MAC-10 Yellow", rarity: "rare", price: 300, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 12.0 },
+                { name: "Five-Seven Orange", rarity: "rare", price: 250, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 13.0 },
+                { name: "UMP-45 Carbon", rarity: "rare", price: 200, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 14.0 },
+                { name: "G22 Frost", rarity: "rare", price: 150, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 5.3 },
+                { name: "P250 Surf", rarity: "rare", price: 120, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 3.5 },
+                { name: "CZ-75 Auto", rarity: "rare", price: 90, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 3.0 }
+            ]
+        },
+        tundra: {
+            name: "Tundra Case", price: 1500, count: "2.8M",
+            desc: "2-keys: Faqat qimmatbaho qurol skinlari. Eng qimmati 25,000 G.",
+            img: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400&auto=format&fit=crop&q=60",
+            skins: [
+                { name: "M4A1-S Ice VIP", rarity: "arcane", price: 25000, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 0.1 },
+                { name: "AWM Winter Cold", rarity: "arcane", price: 15000, img: "https://cdn-icons-png.flaticon.com/512/3619/3619318.png", chance: 0.2 },
+                { name: "AKR12 Arctic", rarity: "arcane", price: 9500, img: "https://cdn-icons-png.flaticon.com/512/93/93126.png", chance: 0.4 },
+                { name: "USP-S Blizzard", rarity: "arcane", price: 6000, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 0.8 },
+                { name: "Desert Eagle Frozen", rarity: "legendary", price: 4500, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 1.0 },
+                { name: "P90 Glacier", rarity: "legendary", price: 3200, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 1.5 },
+                { name: "Famas White", rarity: "legendary", price: 2500, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 2.0 },
+                { name: "MP5 Snowfall", rarity: "epic", price: 1950, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 4.0 },
+                { name: "TEC-9 Ice", rarity: "epic", price: 1600, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 5.0 },
+                { name: "Glock Crystal", rarity: "epic", price: 1300, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 6.0 },
+                { name: "MAC-10 Cold", rarity: "epic", price: 1000, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 8.0 },
+                { name: "UMP-45 Storm", rarity: "rare", price: 800, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 9.0 },
+                { name: "G22 Arctic", rarity: "rare", price: 600, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 10.0 },
+                { name: "P250 White", rarity: "rare", price: 450, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 11.0 },
+                { name: "Five-Seven Blue", rarity: "rare", price: 350, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 13.0 },
+                { name: "Galil AR Frost", rarity: "rare", price: 250, img: "https://cdn-icons-png.flaticon.com/512/93/93126.png", chance: 15.0 },
+                { name: "SG 553 Winter", rarity: "rare", price: 180, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 12.0 },
+                { name: "Nova Storm", rarity: "rare", price: 100, img: "https://cdn-icons-png.flaticon.com/512/93/93128.png", chance: 6.0 }
+            ]
+        }
+    };
+
+    function updateBalance(amount) {
+        currentBalance = amount;
+        document.getElementById("balance").innerText = currentBalance;
+        localStorage.setItem(BALANCE_KEY, currentBalance);
+    }
+
+    function renderCases() {
+        const grid = document.getElementById("casesGrid");
+        grid.innerHTML = "";
+        for (let key in cases) {
+            let c = cases[key];
+            let card = document.createElement("div");
+            card.className = "case-card";
+            card.onclick = () => openCaseModal(key);
+            card.innerHTML = `
+                    <img src="${c.img}" alt="${c.name}">
+                    <div class="case-name">${c.name}</div>
+                    <div class="case-info">
+                        <div class="badge price">💎 ${c.price.toLocaleString()}</div>
+                        <div class="badge count">📦 ${c.count}</div>
+                    </div>
+                `;
+            grid.appendChild(card);
+        }
+    }
+
+    function openCaseModal(key) {
+        if (isSpinning) return;
+        activeCaseKey = key;
+        let c = cases[key];
+        document.getElementById("modalCaseTitle").innerText = c.name;
+        document.getElementById("modalCaseDesc").innerText = c.desc;
+        document.getElementById("spinBtn").innerText = c.price.toLocaleString() + " to'ldirish 💎";
+        document.getElementById("result").innerText = "";
+
+        const previewContainer = document.getElementById("casePreviewSkins");
+        previewContainer.innerHTML = "";
+        c.skins.forEach(s => {
+            let card = document.createElement("div");
+            card.className = "preview-card " + s.rarity;
+            card.style.borderLeftColor = s.rarity === 'arcane' ? '#e41657' : s.rarity === 'legendary' ? '#ff4646' : s.rarity === 'epic' ? '#9b51e0' : '#2f80ed';
+            card.innerHTML = `
+                    <div style="display: flex; align-items: center;">
+                        <img src="${s.img}">
+                        <div class="preview-info">
+                            <div class="p-name">${s.name}</div>
+                            <div class="p-price">${s.price.toLocaleString()} 💎</div>
+                        </div>
+                    </div>
+                    <div class="p-chance">${s.chance}%</div>
+                `;
+            previewContainer.appendChild(card);
+        });
+
+        document.getElementById("rouletteModal").style.display = "flex";
+        buildTrack();
+    }
+
+    function closeModal() {
+        if (isSpinning) return;
+        document.getElementById("rouletteModal").style.display = "none";
+    }
+
+    function getRandomSkin() {
+        let skins = cases[activeCaseKey].skins;
+        let rand = Math.random() * 100;
+        let cumulative = 0;
+        for (let skin of skins) {
+            cumulative += skin.chance;
+            if (rand <= cumulative) return skin;
+        }
+        return skins[skins.length - 1];
+    }
+
+    function buildTrack() {
+        const track = document.getElementById("track");
+        track.innerHTML = "";
+        for (let i = 0; i < 80; i++) {
+            let s = getRandomSkin();
+            let card = document.createElement("div");
+            card.className = "card " + s.rarity;
+            card.innerHTML = `<img src="${s.img}"><div class="name">${s.name}</div><div class="price">${s.price.toLocaleString()} 💎</div>`;
+            track.appendChild(card);
+        }
+    }
+
+    function spin() {
+        if (isSpinning) return;
+        let c = cases[activeCaseKey];
+
+        if (currentBalance < c.price) {
+            let missingAmount = c.price - currentBalance;
+            closeModal();
+            openDepositModal();
+            alert(`Balansingiz yetmadi! Keys ochish uchun yana ${missingAmount.toLocaleString()} 💎 kerak.`);
+            return;
+        }
+
+        updateBalance(currentBalance - c.price);
+        isSpinning = true;
+        document.getElementById("result").innerText = "";
+
+        buildTrack();
+        const track = document.getElementById("track");
+        track.style.transition = "none";
+        track.style.transform = "translateX(0px)";
+
+        setTimeout(() => {
+            let cardTotalWidth = 118;
+            let winIndex = 55;
+            let containerWidth = document.getElementById("rouletteContainer").clientWidth;
+            let targetPos = -(winIndex * cardTotalWidth) + (containerWidth / 2) - (cardTotalWidth / 2) + (Math.random() * 20 - 10);
+
+            track.style.transition = "transform 5s cubic-bezier(0.08, 0.82, 0.11, 1)";
+            track.style.transform = `translateX(${targetPos}px)`;
+
+            setTimeout(() => {
+                let winCard = track.children[winIndex];
+                let skinName = winCard.querySelector(".name").innerText;
+                let skinPrice = parseInt(winCard.querySelector(".price").innerText.replace(/,/g, ''));
+                let skinImg = winCard.querySelector("img").src;
+                let skinRarity = winCard.className.split(" ")[1];
+
+                document.getElementById("result").innerText = "Yutdingiz: " + skinName + "!";
+                addToInventory({ name: skinName, price: skinPrice, img: skinImg, rarity: skinRarity });
+
+                if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+                isSpinning = false;
+            }, 5000);
+        }, 50);
+    }
+
+    function addToInventory(skin) {
+        inventory.push(skin);
+        localStorage.setItem(INVENTORY_KEY, JSON.stringify(inventory));
+        renderInventory();
+    }
+
+    function sellSkin(index) {
+        let item = inventory[index];
+        updateBalance(currentBalance + item.price);
+        inventory.splice(index, 1);
+        localStorage.setItem(INVENTORY_KEY, JSON.stringify(inventory));
+        renderInventory();
+    }
+
+    function renderInventory() {
+        const invContainer = document.getElementById("inventory");
+        invContainer.innerHTML = "";
+        if (inventory.length === 0) {
+            invContainer.innerHTML = `<div style="color: #64748b; font-size: 13px;">Inventaringiz bo'sh. Keys ochib skinlar yutib oling!</div>`;
+            return;
+        }
+        inventory.forEach((item, index) => {
+            let div = document.createElement("div");
+            div.className = "inv-card " + item.rarity;
+            div.innerHTML = `
+                    <img src="${item.img}">
+                    <div class="name">${item.name}</div>
+                    <button class="sell-btn" onclick="sellSkin(${index})">${item.price.toLocaleString()} 💎 Sotish</button>
+                `;
+            invContainer.appendChild(div);
+        });
+    }
+
+    window.onload = () => {
+        renderTicker();
+        updateBalance(currentBalance);
+        renderCases();
+        renderInventory();
+        renderTasks();
+    };
+</script>
+</body>
+</html>
